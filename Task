@@ -1,0 +1,778 @@
+#!/bin/bash
+
+# Общие переменные
+ERROR_FILE=""
+TARGET_DIR="."
+HELP_FLAG=0
+
+# Функция для обработки общих параметров
+parse_common_params() {
+    while [[ $# -gt 0 ]]; do
+        case $1 in
+            -e)
+                ERROR_FILE="$2"
+                shift 2
+                ;;
+            -d)
+                TARGET_DIR="${2:-.}"
+                shift 2
+                ;;
+            -h)
+                HELP_FLAG=1
+                return
+                ;;
+            *)
+                shift
+                ;;
+        esac
+    done
+}
+
+# Функция для вывода ошибок
+error_echo() {
+    if [[ -n "$ERROR_FILE" ]]; then
+        echo "$@" >> "$ERROR_FILE"
+    else
+        echo "$@" >&2
+    fi
+}
+
+# Функция для вывода справки
+print_help() {
+    local function_name="$1"
+    case "$function_name" in
+        "task1")
+            echo "Использование: task1 [-e error_file] [-h]"
+            echo "Выводит таблицу степеней натуральных чисел от 1 до 9"
+            ;;
+        "task2")
+            echo "Использование: task2 file1 [file2 ...] [-e error_file] [-h]"
+            echo "Определяет количество строк в указанных файлах"
+            ;;
+        "task3")
+            echo "Использование: task3 [-d directory] [-e error_file] [-h]"
+            echo "Выводит количество файлов в указанном каталоге (включая подкаталоги)"
+            ;;
+        "task4")
+            echo "Использование: task4 filename [-d directory] [-e error_file] [-h]"
+            echo "Определяет список каталогов с указанным файлом"
+            ;;
+        "task5")
+            echo "Использование: task5 word_count directory1 [directory2 ...] [-e error_file] [-h]"
+            echo "Выводит файлы с большим количеством слов"
+            ;;
+        "task6")
+            echo "Использование: task6 [-r] file1 [file2 ...] [-e error_file] [-h]"
+            echo "Создает жесткие ссылки с увеличивающимся расширением"
+            echo "  -r  удаляет все жесткие ссылки с расширениями .1-.9"
+            ;;
+        "task7")
+            echo "Использование: task7 search_string [-d directory] [-o output_dir] [-s] [-e error_file] [-h]"
+            echo "Создает ссылки на файлы содержащие заданную строку"
+            echo "  -s  создавать символические ссылки вместо жестких"
+            echo "  -o  каталог для создания ссылок"
+            ;;
+        "task8")
+            echo "Использование: task8 [-d directory] [-e error_file] [-h]"
+            echo "Выводит подкаталоги отсортированные по размеру"
+            ;;
+        "task9")
+            echo "Использование: task9 file_list [-e error_file] [-h]"
+            echo "Удаляет файлы согласно списку"
+            ;;
+        "task10")
+            echo "Использование: task10 directory [-o config_file] [-a] [-p path] [-m mode] [-u user] [-g group] [-e error_file] [-h]"
+            echo "Создает файл настроек для установки файлов"
+            echo "  -a  автоматический режим (все значения по умолчанию)"
+            echo "  -p  путь по умолчанию"
+            echo "  -m  права доступа по умолчанию"
+            echo "  -u  пользователь по умолчанию"
+            echo "  -g  группа по умолчанию"
+            ;;
+        "task11")
+            echo "Использование: task11 config_file [-m default_mode] [-M all_mode] [-u default_user] [-U all_user] [-g default_group] [-G all_group] [-e error_file] [-h]"
+            echo "Создает файлы по описанию в config_file"
+            ;;
+        "task12")
+            echo "Использование: task12 [-s signal] process1 [process2 ...] [-e error_file] [-h]"
+            echo "Аналог killall для завершения процессов по имени"
+            echo "  -s  номер сигнала (по умолчанию: 15 - SIGTERM)"
+            ;;
+        *)
+            echo "Неизвестная функция: $function_name"
+            ;;
+    esac
+}
+
+# Задание 1: Таблица степеней
+task1() {
+    local params=("$@")
+    parse_common_params "${params[@]}"
+    
+    if [[ $HELP_FLAG -eq 1 ]]; then
+        print_help "task1"
+        return 0
+    fi
+    
+    echo "Таблица степеней чисел от 1 до 9:"
+    printf "%8s" "Число"
+    for ((power=0; power<=6; power++)); do
+        printf "%12s" "^$power"
+    done
+    echo
+    
+    for ((num=1; num<=9; num++)); do
+        printf "%8d" "$num"
+        for ((power=0; power<=6; power++)); do
+            result=$((num ** power))
+            printf "%12d" "$result"
+        done
+        echo
+    done
+}
+
+# Задание 2: Количество строк в файлах
+task2() {
+    local files=()
+    local params=("$@")
+    
+    # Разделяем файлы и параметры
+    for param in "${params[@]}"; do
+        case "$param" in
+            -e|-d|-h)
+                break
+                ;;
+            *)
+                if [[ -f "$param" ]]; then
+                    files+=("$param")
+                fi
+                ;;
+        esac
+    done
+    
+    parse_common_params "${params[@]}"
+    
+    if [[ $HELP_FLAG -eq 1 ]]; then
+        print_help "task2"
+        return 0
+    fi
+    
+    if [[ ${#files[@]} -eq 0 ]]; then
+        error_echo "Ошибка: не указаны файлы"
+        return 1
+    fi
+    
+    total_lines=0
+    for file in "${files[@]}"; do
+        if [[ -f "$file" ]]; then
+            lines=$(wc -l < "$file" 2>/dev/null || echo 0)
+            total_lines=$((total_lines + lines))
+        else
+            error_echo "Предупреждение: файл '$file' не существует"
+        fi
+    done
+    
+    echo "Общее количество строк: $total_lines"
+}
+
+# Задание 3: Количество файлов в каталоге
+task3() {
+    local params=("$@")
+    parse_common_params "${params[@]}"
+    
+    if [[ $HELP_FLAG -eq 1 ]]; then
+        print_help "task3"
+        return 0
+    fi
+    
+    if [[ ! -d "$TARGET_DIR" ]]; then
+        error_echo "Ошибка: каталог '$TARGET_DIR' не существует"
+        return 1
+    fi
+    
+    file_count=$(find "$TARGET_DIR" -type f 2>/dev/null | wc -l)
+    echo "Количество файлов в каталоге '$TARGET_DIR': $file_count"
+}
+
+# Задание 4: Поиск каталогов с файлом
+task4() {
+    local filename=""
+    local params=()
+    
+    # Извлекаем имя файла из параметров
+    for param in "$@"; do
+        if [[ -n "$filename" ]]; then
+            params+=("$param")
+        elif [[ "$param" != -* ]]; then
+            filename="$param"
+        else
+            params+=("$param")
+        fi
+    done
+    
+    parse_common_params "${params[@]}"
+    
+    if [[ $HELP_FLAG -eq 1 ]]; then
+        print_help "task4"
+        return 0
+    fi
+    
+    if [[ -z "$filename" ]]; then
+        error_echo "Ошибка: не указано имя файла"
+        return 1
+    fi
+    
+    if [[ ! -d "$TARGET_DIR" ]]; then
+        error_echo "Ошибка: каталог '$TARGET_DIR' не существует"
+        return 1
+    fi
+    
+    echo "Каталоги содержащие файл '$filename':"
+    find "$TARGET_DIR" -name "$filename" -type f 2>/dev/null | while read -r file; do
+        dir=$(dirname "$file")
+        echo "$dir"
+    done | sort -u
+}
+
+# Задание 5: Файлы с большим количеством слов
+task5() {
+    local word_count=""
+    local directories=()
+    local params=()
+    
+    # Первый параметр - количество слов, остальные - каталоги
+    for param in "$@"; do
+        if [[ -z "$word_count" && "$param" =~ ^[0-9]+$ ]]; then
+            word_count="$param"
+        elif [[ "$param" != -* ]]; then
+            directories+=("$param")
+        else
+            params+=("$param")
+        fi
+    done
+    
+    parse_common_params "${params[@]}"
+    
+    if [[ $HELP_FLAG -eq 1 ]]; then
+        print_help "task5"
+        return 0
+    fi
+    
+    if [[ -z "$word_count" ]]; then
+        error_echo "Ошибка: не указано количество слов"
+        return 1
+    fi
+    
+    if [[ ${#directories[@]} -eq 0 ]]; then
+        directories=(".")
+    fi
+    
+    for dir in "${directories[@]}"; do
+        if [[ ! -d "$dir" ]]; then
+            error_echo "Предупреждение: каталог '$dir' не существует"
+            continue
+        fi
+        
+        echo "Файлы в '$dir' с более чем $word_count слов:"
+        find "$dir" -type f -readable 2>/dev/null | while read -r file; do
+            words=$(wc -w < "$file" 2>/dev/null || echo 0)
+            if [[ $words -gt $word_count ]]; then
+                echo "$file: $words слов"
+            fi
+        done
+    done
+}
+
+# Задание 6: Создание жестких ссылок
+task6() {
+    local remove_links=0
+    local files=()
+    local params=()
+    
+    for param in "$@"; do
+        case "$param" in
+            -r)
+                remove_links=1
+                ;;
+            *)
+                if [[ "$param" != -* && -e "$param" ]]; then
+                    files+=("$param")
+                else
+                    params+=("$param")
+                fi
+                ;;
+        esac
+    done
+    
+    parse_common_params "${params[@]}"
+    
+    if [[ $HELP_FLAG -eq 1 ]]; then
+        print_help "task6"
+        return 0
+    fi
+    
+    if [[ ${#files[@]} -eq 0 ]]; then
+        error_echo "Ошибка: не указаны файлы"
+        return 1
+    fi
+    
+    if [[ $remove_links -eq 1 ]]; then
+        # Удаление ссылок
+        for file in "${files[@]}"; do
+            for i in {1..9}; do
+                link_file="${file}.${i}"
+                if [[ -f "$link_file" ]]; then
+                    rm -f "$link_file"
+                    echo "Удалена ссылка: $link_file"
+                fi
+            done
+        done
+    else
+        # Создание ссылок
+        for file in "${files[@]}"; do
+            if [[ ! -f "$file" ]]; then
+                error_echo "Предупреждение: файл '$file' не существует"
+                continue
+            fi
+            
+            for i in {1..9}; do
+                link_file="${file}.${i}"
+                if [[ ! -e "$link_file" ]]; then
+                    ln "$file" "$link_file" 2>/dev/null
+                    if [[ $? -eq 0 ]]; then
+                        echo "Создана ссылка: $link_file"
+                        break
+                    fi
+                fi
+            done
+        done
+    fi
+}
+
+# Задание 7: Ссылки на файлы с заданной строкой
+task7() {
+    local search_string=""
+    local output_dir="."
+    local symbolic_links=0
+    local params=()
+    
+    # Извлекаем строку поиска
+    for param in "$@"; do
+        if [[ -z "$search_string" && "$param" != -* ]]; then
+            search_string="$param"
+        else
+            params+=("$param")
+        fi
+    done
+    
+    # Обрабатываем остальные параметры
+    while [[ ${#params[@]} -gt 0 ]]; do
+        case "${params[0]}" in
+            -o)
+                output_dir="${params[1]}"
+                params=("${params[@]:2}")
+                ;;
+            -s)
+                symbolic_links=1
+                params=("${params[@]:1}")
+                ;;
+            -d|-e|-h)
+                # Эти параметры обрабатываются в parse_common_params
+                break
+                ;;
+            *)
+                params=("${params[@]:1}")
+                ;;
+        esac
+    done
+    
+    parse_common_params "$@"
+    
+    if [[ $HELP_FLAG -eq 1 ]]; then
+        print_help "task7"
+        return 0
+    fi
+    
+    if [[ -z "$search_string" ]]; then
+        error_echo "Ошибка: не указана строка для поиска"
+        return 1
+    fi
+    
+    if [[ ! -d "$output_dir" ]]; then
+        mkdir -p "$output_dir" 2>/dev/null || {
+            error_echo "Ошибка: не удалось создать каталог '$output_dir'"
+            return 1
+        }
+    fi
+    
+    find "$TARGET_DIR" -type f -readable 2>/dev/null | while read -r file; do
+        if grep -q "$search_string" "$file" 2>/dev/null; then
+            filename=$(basename "$file")
+            link_path="$output_dir/$filename"
+            
+            if [[ $symbolic_links -eq 1 ]]; then
+                ln -sf "$file" "$link_path" 2>/dev/null && echo "Создана символическая ссылка: $link_path"
+            else
+                ln -f "$file" "$link_path" 2>/dev/null && echo "Создана жесткая ссылка: $link_path"
+            fi
+        fi
+    done
+}
+
+# Задание 8: Подкаталоги отсортированные по размеру
+task8() {
+    local params=("$@")
+    parse_common_params "${params[@]}"
+    
+    if [[ $HELP_FLAG -eq 1 ]]; then
+        print_help "task8"
+        return 0
+    fi
+    
+    if [[ ! -d "$TARGET_DIR" ]]; then
+        error_echo "Ошибка: каталог '$TARGET_DIR' не существует"
+        return 1
+    fi
+    
+    echo "Подкаталоги отсортированные по размеру:"
+    find "$TARGET_DIR" -type d -exec du -s {} \; 2>/dev/null | sort -n | while read size dir; do
+        printf "%10d KB %s\n" "$size" "$dir"
+    done
+}
+
+# Задание 9: Удаление файлов по списку
+task9() {
+    local list_file=""
+    local params=()
+    
+    for param in "$@"; do
+        if [[ -z "$list_file" && "$param" != -* ]]; then
+            list_file="$param"
+        else
+            params+=("$param")
+        fi
+    done
+    
+    parse_common_params "${params[@]}"
+    
+    if [[ $HELP_FLAG -eq 1 ]]; then
+        print_help "task9"
+        return 0
+    fi
+    
+    if [[ -z "$list_file" ]]; then
+        error_echo "Ошибка: не указан файл со списком"
+        return 1
+    fi
+    
+    if [[ ! -f "$list_file" ]]; then
+        error_echo "Ошибка: файл '$list_file' не существует"
+        return 1
+    fi
+    
+    while IFS= read -r file || [[ -n "$file" ]]; do
+        if [[ -n "$file" && -e "$file" ]]; then
+            rm -f "$file" && echo "Удален файл: $file"
+        elif [[ -n "$file" ]]; then
+            error_echo "Предупреждение: файл '$file' не существует"
+        fi
+    done < "$list_file"
+}
+
+# Задание 10: Создание файла настроек
+task10() {
+    local directory=""
+    local config_file=".install-config"
+    local auto_mode=0
+    local default_path="$HOME"
+    local default_mode="0644"
+    local default_user=$(whoami)
+    local default_group=$(id -gn)
+    local params=()
+    
+    # Извлекаем каталог
+    for param in "$@"; do
+        if [[ -z "$directory" && "$param" != -* && -d "$param" ]]; then
+            directory="$param"
+        else
+            params+=("$param")
+        fi
+    done
+    
+    # Обрабатываем параметры
+    while [[ ${#params[@]} -gt 0 ]]; do
+        case "${params[0]}" in
+            -o)
+                config_file="${params[1]}"
+                params=("${params[@]:2}")
+                ;;
+            -a)
+                auto_mode=1
+                params=("${params[@]:1}")
+                ;;
+            -p)
+                default_path="${params[1]}"
+                params=("${params[@]:2}")
+                ;;
+            -m)
+                default_mode="${params[1]}"
+                params=("${params[@]:2}")
+                ;;
+            -u)
+                default_user="${params[1]}"
+                params=("${params[@]:2}")
+                ;;
+            -g)
+                default_group="${params[1]}"
+                params=("${params[@]:2}")
+                ;;
+            -d|-e|-h)
+                # Эти параметры обрабатываются в parse_common_params
+                break
+                ;;
+            *)
+                params=("${params[@]:1}")
+                ;;
+        esac
+    done
+    
+    parse_common_params "$@"
+    
+    if [[ $HELP_FLAG -eq 1 ]]; then
+        print_help "task10"
+        return 0
+    fi
+    
+    if [[ -z "$directory" ]]; then
+        directory="."
+    fi
+    
+    if [[ ! -d "$directory" ]]; then
+        error_echo "Ошибка: каталог '$directory' не существует"
+        return 1
+    fi
+    
+    # Очищаем или создаем файл конфигурации
+    > "$config_file"
+    
+    find "$directory" -type f 2>/dev/null | while read -r file; do
+        if [[ $auto_mode -eq 1 ]]; then
+            # Автоматический режим
+            path="$default_path"
+            mode="$default_mode"
+            user="$default_user"
+            group="$default_group"
+        else
+            # Интерактивный режим
+            echo "Файл: $file"
+            read -p "Конечный каталог [$default_path]: " input_path
+            read -p "Права доступа [$default_mode]: " input_mode
+            read -p "Пользователь [$default_user]: " input_user
+            read -p "Группа [$default_group]: " input_group
+            
+            path="${input_path:-$default_path}"
+            mode="${input_mode:-$default_mode}"
+            user="${input_user:-$default_user}"
+            group="${input_group:-$default_group}"
+        fi
+        
+        # Записываем в файл конфигурации
+        echo "$file : $mode : $user : $group" >> "$config_file"
+        echo "Добавлена запись для файла: $file"
+    done
+    
+    echo "Файл конфигурации создан: $config_file"
+}
+
+# Задание 11: Создание файлов по конфигурации
+task11() {
+    local config_file=""
+    local default_mode="0644"
+    local all_mode=""
+    local default_user=$(whoami)
+    local all_user=""
+    local default_group=$(id -gn)
+    local all_group=""
+    local params=()
+    
+    # Извлекаем файл конфигурации
+    for param in "$@"; do
+        if [[ -z "$config_file" && "$param" != -* && -f "$param" ]]; then
+            config_file="$param"
+        else
+            params+=("$param")
+        fi
+    done
+    
+    # Обрабатываем параметры
+    while [[ ${#params[@]} -gt 0 ]]; do
+        case "${params[0]}" in
+            -m)
+                default_mode="${params[1]}"
+                params=("${params[@]:2}")
+                ;;
+            -M)
+                all_mode="${params[1]}"
+                params=("${params[@]:2}")
+                ;;
+            -u)
+                default_user="${params[1]}"
+                params=("${params[@]:2}")
+                ;;
+            -U)
+                all_user="${params[1]}"
+                params=("${params[@]:2}")
+                ;;
+            -g)
+                default_group="${params[1]}"
+                params=("${params[@]:2}")
+                ;;
+            -G)
+                all_group="${params[1]}"
+                params=("${params[@]:2}")
+                ;;
+            -e|-h)
+                # Эти параметры обрабатываются в parse_common_params
+                break
+                ;;
+            *)
+                params=("${params[@]:1}")
+                ;;
+        esac
+    done
+    
+    parse_common_params "$@"
+    
+    if [[ $HELP_FLAG -eq 1 ]]; then
+        print_help "task11"
+        return 0
+    fi
+    
+    if [[ -z "$config_file" ]]; then
+        error_echo "Ошибка: не указан файл конфигурации"
+        return 1
+    fi
+    
+    if [[ ! -f "$config_file" ]]; then
+        error_echo "Ошибка: файл конфигурации '$config_file' не существует"
+        return 1
+    fi
+    
+    while IFS=':' read -r file mode user group || [[ -n "$file" ]]; do
+        # Убираем лишние пробелы
+        file=$(echo "$file" | xargs)
+        mode=$(echo "$mode" | xargs)
+        user=$(echo "$user" | xargs)
+        group=$(echo "$group" | xargs)
+        
+        # Пропускаем пустые строки
+        [[ -z "$file" ]] && continue
+        
+        # Устанавливаем значения по умолчанию или принудительные
+        final_mode="${all_mode:-${mode:-$default_mode}}"
+        final_user="${all_user:-${user:-$default_user}}"
+        final_group="${all_group:-${group:-$default_group}}"
+        
+        # Создаем файл
+        if touch "$file" 2>/dev/null; then
+            # Устанавливаем права
+            chmod "$final_mode" "$file" 2>/dev/null
+            # Меняем владельца (требуются права root)
+            if chown "$final_user:$final_group" "$file" 2>/dev/null; then
+                echo "Создан файл: $file (mode: $final_mode, user: $final_user, group: $final_group)"
+            else
+                echo "Создан файл: $file (mode: $final_mode) - не удалось изменить владельца"
+            fi
+        else
+            error_echo "Ошибка: не удалось создать файл '$file'"
+        fi
+    done < "$config_file"
+}
+
+# Задание 12: Аналог killall
+task12() {
+    local signal=15
+    local processes=()
+    local params=()
+    
+    for param in "$@"; do
+        case "$param" in
+            -s)
+                signal="${params[1]}"
+                shift 2
+                ;;
+            *)
+                if [[ "$param" != -* ]]; then
+                    processes+=("$param")
+                else
+                    params+=("$param")
+                fi
+                ;;
+        esac
+    done
+    
+    parse_common_params "${params[@]}"
+    
+    if [[ $HELP_FLAG -eq 1 ]]; then
+        print_help "task12"
+        return 0
+    fi
+    
+    if [[ ${#processes[@]} -eq 0 ]]; then
+        error_echo "Ошибка: не указаны процессы"
+        return 1
+    fi
+    
+    for process in "${processes[@]}"; do
+        pids=$(pgrep "$process" 2>/dev/null)
+        if [[ -n "$pids" ]]; then
+            for pid in $pids; do
+                if kill -"$signal" "$pid" 2>/dev/null; then
+                    echo "Послан сигнал $signal процессу $process (PID: $pid)"
+                else
+                    error_echo "Ошибка: не удалось послать сигнал процессу $process (PID: $pid)"
+                fi
+            done
+        else
+            error_echo "Предупреждение: процесс '$process' не найден"
+        fi
+    done
+}
+
+# Главная функция
+main() {
+    case "$1" in
+        task1) shift; task1 "$@" ;;
+        task2) shift; task2 "$@" ;;
+        task3) shift; task3 "$@" ;;
+        task4) shift; task4 "$@" ;;
+        task5) shift; task5 "$@" ;;
+        task6) shift; task6 "$@" ;;
+        task7) shift; task7 "$@" ;;
+        task8) shift; task8 "$@" ;;
+        task9) shift; task9 "$@" ;;
+        task10) shift; task10 "$@" ;;
+        task11) shift; task11 "$@" ;;
+        task12) shift; task12 "$@" ;;
+        *)
+            echo "Доступные команды:"
+            echo "  task1  - Таблица степеней"
+            echo "  task2  - Количество строк в файлах"
+            echo "  task3  - Количество файлов в каталоге"
+            echo "  task4  - Поиск каталогов с файлом"
+            echo "  task5  - Файлы с большим количеством слов"
+            echo "  task6  - Создание жестких ссылок"
+            echo "  task7  - Ссылки на файлы с заданной строкой"
+            echo "  task8  - Подкаталоги по размеру"
+            echo "  task9  - Удаление файлов по списку"
+            echo "  task10 - Создание файла настроек"
+            echo "  task11 - Создание файлов по конфигурации"
+            echo "  task12 - Аналог killall"
+            echo ""
+            echo "Для справки по конкретной команде используйте: $0 command -h"
+            ;;
+    esac
+}
+
+# Запуск главной функции
+main "$@"
